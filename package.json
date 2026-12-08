@@ -1,0 +1,14 @@
+{
+  "name": "g9-q1-2-math",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Grade 9 Quarter 1 and Quarter 2 mathematics self-checks.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^7.3.1"
+  }
+}
