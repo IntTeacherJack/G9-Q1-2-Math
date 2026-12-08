@@ -11,13 +11,14 @@ const numeric = (value) => {
 const matchNumber = (expected, tolerance = 0.0001) => (value) => Math.abs(numeric(value) - expected) <= tolerance;
 const matchAny = (...answers) => (value) => answers.map(normalise).includes(normalise(value));
 const matchSet = (...answers) => (value) => {
-  const entered = normalise(value).split(/[;,]|\band\b/).filter(Boolean).sort().join('|');
+  const entered = value.toLowerCase().split(/[;,]|\band\b/).map(normalise).filter(Boolean).sort().join('|');
   return answers.map(normalise).sort().join('|') === entered;
 };
 const matchNumberSet = (...answers) => (value) => {
-  const entered = normalise(value).split(/[;,]|\band\b/).filter(Boolean).map(numeric).sort((a, b) => a - b);
+  const entered = value.toLowerCase().split(/[;,]|\band\b/).map(normalise).filter(Boolean).map(numeric).sort((a, b) => a - b);
   return entered.length === answers.length && entered.every((item, index) => Math.abs(item - [...answers].sort((a, b) => a - b)[index]) < 0.0001);
 };
+const matchAlgebraForm = (...forms) => (value) => forms.map(normalise).includes(normalise(value));
 const matchRatio = (left, right) => (value) => {
   const parts = normalise(value).replace(/[£$]/g, '').split(':').map(Number);
   return parts.length === 2 && parts.every(Number.isFinite) && parts[0] > 0 && parts[1] > 0 && Math.abs(parts[0] / parts[1] - left / right) < 0.0001;
@@ -40,15 +41,15 @@ const q2Topics = [
     id: 'linear', title: 'Linear equations & rearranging', short: 'Solve equations and make a chosen variable the subject.', calculator: 'No calculator',
     skills: ['Use inverse operations in the correct order.', 'Collect like terms before isolating a variable.', 'Perform the same operation on both sides.'],
     base: { prompt: 'Solve <span class="math">5x − 7 = 3x + 9</span>.', answer: matchNumber(8), answerText: 'x = 8', hint: 'Enter the value of x.', worked: '<span class="math">5x − 3x = 9 + 7</span>, so <span class="math">2x = 16</span> and <span class="math">x = 8</span>.' },
-    success: { prompt: 'Make <span class="math">y</span> the subject of <span class="math">3x + 2y = 14</span>.', answer: matchAny('y=(14-3x)/2', 'y=(14-3x)÷2', 'y=7-1.5x', 'y=-1.5x+7'), answerText: 'y = (14 − 3x) / 2', hint: 'Use / for division. Equivalent simplified forms are accepted.', worked: 'Subtract <span class="math">3x</span>: <span class="math">2y = 14 − 3x</span>. Then divide every term by <span class="math">2</span>.' },
+    success: { prompt: 'Make <span class="math">y</span> the subject of <span class="math">3x + 2y = 14</span>.', answer: matchAlgebraForm('y=(14-3x)/2', 'y=(14-3x)÷2', 'y=7-1.5x', 'y=-1.5x+7', 'y=7-3x/2', 'y=7-(3x/2)', 'y=7-3/2x', 'y=7-(3/2)x', 'y=-3x/2+7', 'y=-(3x/2)+7', 'y=-3/2x+7', 'y=-(3/2)x+7'), answerText: 'y = (14 − 3x) / 2', hint: 'Use / for division. Equivalent simplified forms are accepted.', worked: 'Subtract <span class="math">3x</span>: <span class="math">2y = 14 − 3x</span>. Then divide every term by <span class="math">2</span>. This can also be simplified to <span class="math">y = 7 − 1.5x</span>.' },
     review: { prompt: 'Solve <span class="math">4(x + 2) = 28</span>.', answer: matchNumber(5), answerText: 'x = 5', hint: 'Enter the value of x.', worked: 'First divide by <span class="math">4</span>: <span class="math">x + 2 = 7</span>. Then subtract <span class="math">2</span>.' }
   },
   {
     id: 'simultaneous', title: 'Simultaneous equations', short: 'Use elimination or substitution to find a pair of values.', calculator: 'No calculator',
     skills: ['Choose an efficient elimination or substitution method.', 'Substitute back to find the second variable.', 'Check both values in both original equations.'],
-    base: { prompt: 'Solve simultaneously: <span class="math">x + y = 11</span> and <span class="math">x − y = 3</span>. Enter both values, for example: x=7; y=4.', answer: matchSet('x=7', 'y=4'), answerText: 'x = 7, y = 4', hint: 'Separate the two values with a semicolon.', worked: 'Add the equations: <span class="math">2x = 14</span>, so <span class="math">x = 7</span>. Substitute into <span class="math">x + y = 11</span> to get <span class="math">y = 4</span>.' },
-    success: { prompt: 'Solve simultaneously: <span class="math">2x + y = 11</span> and <span class="math">x − y = 1</span>. Enter both values, for example: x=4; y=3.', answer: matchSet('x=4', 'y=3'), answerText: 'x = 4, y = 3', hint: 'Separate the two values with a semicolon.', worked: 'Add the equations to eliminate <span class="math">y</span>: <span class="math">3x = 12</span>, so <span class="math">x = 4</span>. Then <span class="math">4 − y = 1</span>, giving <span class="math">y = 3</span>.' },
-    review: { prompt: 'Solve simultaneously: <span class="math">x + y = 9</span> and <span class="math">x = y + 1</span>. Enter both values, for example: x=5; y=4.', answer: matchSet('x=5', 'y=4'), answerText: 'x = 5, y = 4', hint: 'Substitute the expression for x into the first equation.', worked: '<span class="math">(y + 1) + y = 9</span>, so <span class="math">2y = 8</span> and <span class="math">y = 4</span>. Therefore <span class="math">x = 5</span>.' }
+    base: { prompt: 'Solve simultaneously: <span class="math">x + y = 11</span> and <span class="math">x − y = 3</span>.', answer: matchSet('x=7', 'y=4'), answerText: 'x = 7, y = 4', hint: 'Enter both values as x=…; y=… or x=…, y=….', worked: 'Add the equations: <span class="math">2x = 14</span>, so <span class="math">x = 7</span>. Substitute into <span class="math">x + y = 11</span> to get <span class="math">y = 4</span>.' },
+    success: { prompt: 'Solve simultaneously: <span class="math">2x + y = 11</span> and <span class="math">x − y = 1</span>.', answer: matchSet('x=4', 'y=3'), answerText: 'x = 4, y = 3', hint: 'Enter both values as x=…; y=… or x=…, y=….', worked: 'Add the equations to eliminate <span class="math">y</span>: <span class="math">3x = 12</span>, so <span class="math">x = 4</span>. Then <span class="math">4 − y = 1</span>, giving <span class="math">y = 3</span.' },
+    review: { prompt: 'Solve simultaneously: <span class="math">x + y = 9</span> and <span class="math">x = y + 1</span>.', answer: matchSet('x=5', 'y=4'), answerText: 'x = 5, y = 4', hint: 'Enter both values as x=…; y=… or x=…, y=….', worked: '<span class="math">(y + 1) + y = 9</span>, so <span class="math">2y = 8</span> and <span class="math">y = 4</span>. Therefore <span class="math">x = 5</span>.' }
   },
   {
     id: 'inequalities', title: 'Linear inequalities', short: 'Solve and state inequalities correctly.', calculator: 'No calculator',
@@ -60,8 +61,8 @@ const q2Topics = [
   {
     id: 'quadratic-formula', title: 'Quadratic formula', short: 'Substitute coefficients and interpret two roots.', calculator: 'Calculator allowed',
     skills: ['Identify a, b and c correctly.', 'Substitute negative values carefully.', 'Give both solutions from the ± sign.'],
-    base: { prompt: 'Solve <span class="math">x² − 5x + 6 = 0</span> using the quadratic formula. Enter both roots, for example: 2; 3.', answer: matchNumberSet(2, 3), answerText: 'x = 2 or x = 3', hint: 'Separate the two solutions with a semicolon.', worked: '<span class="math">a=1, b=−5, c=6</span>. <span class="math">x = [5 ± √(25−24)] / 2 = [5 ± 1]/2</span>, giving <span class="math">2</span> and <span class="math">3</span>.' },
-    success: { prompt: 'Solve <span class="math">2x² + 3x − 2 = 0</span> using the quadratic formula. Enter both roots, for example: -2; 0.5.', answer: matchNumberSet(-2, .5), answerText: 'x = −2 or x = 0.5', hint: 'Separate the two solutions with a semicolon. Fractions are accepted.', worked: '<span class="math">a=2, b=3, c=−2</span>. <span class="math">x = [−3 ± √(9+16)]/4 = [−3 ± 5]/4</span>, giving <span class="math">−2</span> and <span class="math">0.5</span>.' },
+    base: { prompt: 'Solve <span class="math">x² − 5x + 6 = 0</span> using the quadratic formula.', answer: matchNumberSet(2, 3), answerText: 'x = 2 or x = 3', hint: 'Enter both roots, separated with a comma or semicolon.', worked: '<span class="math">a=1, b=−5, c=6</span>. <span class="math">x = [5 ± √(25−24)] / 2 = [5 ± 1]/2</span>, giving <span class="math">2</span> and <span class="math">3</span>.' },
+    success: { prompt: 'Solve <span class="math">2x² + 3x − 2 = 0</span> using the quadratic formula.', answer: matchNumberSet(-2, .5), answerText: 'x = −2 or x = 0.5', hint: 'Enter both roots, separated with a comma or semicolon. Fractions are accepted.', worked: '<span class="math">a=2, b=3, c=−2</span>. <span class="math">x = [−3 ± √(9+16)]/4 = [−3 ± 5]/4</span>, giving <span class="math">−2</span> and <span class="math">0.5</span>.' },
     review: { prompt: 'For <span class="math">x² + 4x − 12 = 0</span>, what is the value of <span class="math">b</span> in <span class="math">ax² + bx + c = 0</span>?', answer: matchNumber(4), answerText: 'b = 4', hint: 'Enter the coefficient of x, including its sign.', worked: 'The middle term is <span class="math">+4x</span>, so <span class="math">b = 4</span>. Always copy the sign together with the coefficient.' }
   },
   {
@@ -112,9 +113,9 @@ const q1Topics = [
   {
     id: 'standard-form', title: 'Standard form', short: 'Write and calculate using a × 10ⁿ.', calculator: 'Calculator allowed',
     skills: ['Use a coefficient at least 1 and less than 10.', 'Move the decimal point in the correct direction.', 'Use the correct integer power of 10.'],
-    base: { prompt: 'Write <span class="math">4,560,000</span> in standard form.', answer: matchStandardForm(4.56, 6), answerText: '4.56 × 10⁶', hint: 'Use, for example, 4.56×10^6.', worked: 'Move the decimal point <span class="math">6</span> places left: <span class="math">4,560,000 = 4.56 × 10⁶</span>.' },
-    success: { prompt: 'Write <span class="math">3.2 × 10⁵ + 4.5 × 10⁵</span> in standard form.', answer: matchStandardForm(7.7, 5), answerText: '7.7 × 10⁵', hint: 'Use, for example, 7.7×10^5.', worked: 'The powers match, so add the coefficients: <span class="math">(3.2 + 4.5) × 10⁵ = 7.7 × 10⁵</span>.' },
-    review: { prompt: 'Write <span class="math">0.00083</span> in standard form.', answer: matchStandardForm(8.3, -4), answerText: '8.3 × 10⁻⁴', hint: 'Use, for example, 8.3×10^-4.', worked: 'Move the decimal point <span class="math">4</span> places right to get <span class="math">8.3</span>, so the power is negative: <span class="math">8.3 × 10⁻⁴</span>.' }
+    base: { prompt: 'Write <span class="math">4,560,000</span> in standard form.', answer: matchStandardForm(4.56, 6), answerText: '4.56 × 10⁶', hint: 'Use the format a×10^n, where a is at least 1 and less than 10.', worked: 'Move the decimal point <span class="math">6</span> places left: <span class="math">4,560,000 = 4.56 × 10⁶</span>.' },
+    success: { prompt: 'Write <span class="math">3.2 × 10⁵ + 4.5 × 10⁵</span> in standard form.', answer: matchStandardForm(7.7, 5), answerText: '7.7 × 10⁵', hint: 'Use the format a×10^n, where a is at least 1 and less than 10.', worked: 'The powers match, so add the coefficients: <span class="math">(3.2 + 4.5) × 10⁵ = 7.7 × 10⁵</span>.' },
+    review: { prompt: 'Write <span class="math">0.00083</span> in standard form.', answer: matchStandardForm(8.3, -4), answerText: '8.3 × 10⁻⁴', hint: 'Use the format a×10^n, where a is at least 1 and less than 10.', worked: 'Move the decimal point <span class="math">4</span> places right to get <span class="math">8.3</span>, so the power is negative: <span class="math">8.3 × 10⁻⁴</span>.' }
   },
   {
     id: 'expand-factorise', title: 'Expanding & factorising', short: 'Expand brackets and factorise common factors or simple quadratics.', calculator: 'No calculator',
@@ -141,7 +142,7 @@ const q1Topics = [
     id: 'ratio', title: 'Ratio', short: 'Simplify and share amounts in a ratio.', calculator: 'No calculator',
     skills: ['Simplify a ratio by a common factor.', 'Find the total number of parts.', 'Share a quantity in proportional parts.'],
     base: { prompt: 'Simplify the ratio <span class="math">18 : 24</span>.', answer: matchRatio(3, 4), answerText: '3 : 4', hint: 'Use a colon between the two parts.', worked: 'Divide both parts by their HCF, <span class="math">6</span>: <span class="math">18:24 = 3:4</span>.' },
-    success: { prompt: 'Share £56 in the ratio <span class="math">3 : 4</span>. Enter the two amounts in the same order, for example: 24:32.', answer: matchRatio(3, 4), answerText: '£24 : £32', hint: 'Use a colon between the two amounts.', worked: 'There are <span class="math">7</span> parts. One part is <span class="math">£56 ÷ 7 = £8</span>. The shares are <span class="math">3 × £8 = £24</span> and <span class="math">4 × £8 = £32</span>.' },
+    success: { prompt: 'Share £56 in the ratio <span class="math">3 : 4</span>. Enter the two amounts in the same order.', answer: matchRatio(3, 4), answerText: '£24 : £32', hint: 'Use a colon between the two amounts.', worked: 'There are <span class="math">7</span> parts. One part is <span class="math">£56 ÷ 7 = £8</span>. The shares are <span class="math">3 × £8 = £24</span> and <span class="math">4 × £8 = £32</span>.' },
     review: { prompt: 'Red and blue counters are in the ratio <span class="math">2:5</span>. Which colour has more counters?', answer: matchAny('blue', 'blue counters'), answerText: 'blue', hint: 'Enter red or blue.', worked: 'The blue part has <span class="math">5</span> equal shares, while red has <span class="math">2</span>, so blue has more.' }
   },
   {
